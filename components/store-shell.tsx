@@ -4,6 +4,7 @@ import { ConfirmationProvider, useConfirmation } from "./confirmation";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { Gallery } from "./gallery";
+import { ImageCredits } from "./image-credits";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -37,7 +38,7 @@ import { previewKey, previewProducts, readLocal } from "@/lib/preview";
 import { configured, database, incomplete } from "@/lib/supabase";
 
 type Line = { color?: string; id: string; size: string; quantity: number };
-type Panel = "search" | "bag" | "product" | "menu" | null;
+type Panel = "search" | "bag" | "product" | "menu" | "credits" | null;
 const Store = createContext<{
   user: User | null | undefined;
   recovering: boolean;
@@ -357,14 +358,19 @@ function StoreContent({ children }: { children: React.ReactNode }) {
           </Link>
           <span>
             © 2026 Veyra Studio
-            <a
-              className="tw:mt-1 tw:block tw:w-fit tw:text-wine"
-              href="https://crispyxd.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Made by crispy
-            </a>
+            <span className="footer-credits">
+              <a
+                className="tw:text-wine"
+                href="https://crispyxd.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Made by crispy
+              </a>
+              <button aria-haspopup="dialog" onClick={() => setPanel("credits")}>
+                Image credits
+              </button>
+            </span>
           </span>
           <nav aria-label="Footer navigation">
             <Link href="/#about">About us</Link>
@@ -399,12 +405,15 @@ function StoreContent({ children }: { children: React.ReactNode }) {
                 ? "Piece details"
                 : panel === "menu"
                   ? "Menu"
-                  : "Search"}
+                  : panel === "credits"
+                    ? "Image credits"
+                    : "Search"}
           </h2>
           <button className="icon" onClick={close} aria-label="Close panel">
             <X />
           </button>
         </div>
+        {panel === "credits" && <ImageCredits />}
         {panel === "menu" && (
           <nav className="drawer-nav">
             {navLinks}

@@ -662,6 +662,42 @@ footer > span {
   font-size: 12px;
   color: var(--muted);
 }
+.footer-credits {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+  align-items: center;
+}
+.footer-credits button {
+  min-height: 24px;
+}
+.footer-credits button:hover {
+  color: var(--wine);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.photo-credits h3 {
+  margin: 24px 0 8px;
+  font: 400 26px/1.3 var(--serif);
+}
+.photo-credits a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.photo-credits img {
+  object-fit: cover;
+}
+.photo-credits small {
+  display: block;
+  color: var(--muted);
+}
+.photo-credits a:hover, .photo-credits svg {
+  color: var(--wine);
+}
 footer nav {
   margin-left: auto;
   gap: 22px;
