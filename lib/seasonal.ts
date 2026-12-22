@@ -1,0 +1,266 @@
+import type { Product } from "./catalog";
+
+export const seasonal: Product[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000009",
+    name: "The Rowan Dress",
+    category: "Dresses",
+    price: 148,
+    color: "Wine",
+    color_hex: "#762438",
+    extra_colors: {
+      Black: "#242324",
+      Indigo: "#3a526c",
+    },
+    image: "/rowan.jpg",
+    description:
+      "A button-front midi with a defined waist and a full skirt. Turn up the cuffs for a softer line at the wrist.",
+    stock: {
+      XS: 2,
+      S: 5,
+      M: 4,
+      L: 1,
+      XL: 0,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000010",
+    name: "The Cloud Knit",
+    category: "Knitwear",
+    price: 96,
+    color: "Blush",
+    color_hex: "#e6b9b8",
+    extra_colors: {
+      Oat: "#dfd6c4",
+      Graphite: "#545253",
+    },
+    image: "/cloud.jpg",
+    description:
+      "A textured knit with a wide neckline and generous sleeves. The relaxed shape sits easily over a fine camisole.",
+    stock: {
+      XS: 1,
+      S: 3,
+      M: 6,
+      L: 4,
+      XL: 2,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000011",
+    name: "The Pearl Drop",
+    category: "Accessories",
+    price: 58,
+    color: "Gold",
+    color_hex: "#c69d54",
+    extra_colors: {
+      Silver: "#bfc3c7",
+    },
+    image: "/pearl.jpg",
+    description:
+      "A single pale pendant on a fine chain. Wear it close to the collarbone or layer it with a longer necklace.",
+    stock: {
+      "One size": 11,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000012",
+    name: "The Avenue Coat",
+    category: "Outerwear",
+    price: 268,
+    color: "Mist blue",
+    color_hex: "#adc8de",
+    extra_colors: {
+      Sand: "#cfb69c",
+      Graphite: "#545253",
+    },
+    image: "/avenue.jpg",
+    description:
+      "A long, belted coat with broad lapels and a roomy cut. The tie waist draws the fabric in over winter layers.",
+    stock: {
+      XS: 0,
+      S: 2,
+      M: 3,
+      L: 2,
+      XL: 1,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000013",
+    name: "The Isla Mini",
+    category: "Dresses",
+    price: 112,
+    color: "White",
+    color_hex: "#ffffff",
+    extra_colors: {
+      Blush: "#e6b9b8",
+      Black: "#242324",
+    },
+    image: "/isla.jpg",
+    description:
+      "An off-the-shoulder mini with a gathered waist and a flounced neckline. Light, loose sleeves leave the shoulders bare.",
+    stock: {
+      XS: 3,
+      S: 5,
+      M: 2,
+      L: 0,
+      XL: 1,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000014",
+    name: "The Moto Jacket",
+    category: "Outerwear",
+    price: 225,
+    color: "Black",
+    color_hex: "#242324",
+    extra_colors: {
+      Espresso: "#513429",
+    },
+    image: "/moto.jpg",
+    description:
+      "An asymmetric zip, wide lapels and silver-tone hardware give this short jacket its shape. Cut close at the hip.",
+    stock: {
+      XS: 1,
+      S: 4,
+      M: 5,
+      L: 3,
+      XL: 1,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000015",
+    name: "The Denim Shirt",
+    category: "Shirts",
+    price: 84,
+    color: "Indigo",
+    color_hex: "#3a526c",
+    extra_colors: {
+      "Mist blue": "#adc8de",
+      Black: "#242324",
+    },
+    image: "/denim.jpg",
+    description:
+      "A button-through denim shirt with chest pockets and a curved hem. Wear it open over a tee or tucked into trousers.",
+    stock: {
+      XS: 4,
+      S: 6,
+      M: 5,
+      L: 4,
+      XL: 2,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000016",
+    name: "The Dune Trouser",
+    category: "Tailoring",
+    price: 119,
+    color: "Blush",
+    color_hex: "#e6b9b8",
+    extra_colors: {
+      Black: "#242324",
+      Sand: "#cfb69c",
+    },
+    image: "/dune.jpg",
+    description:
+      "High-rise trousers with a softly gathered waist, side pockets and a tapered ankle. Pair with a tucked shirt to show the waist detail.",
+    stock: {
+      XS: 2,
+      S: 3,
+      M: 1,
+      L: 2,
+      XL: 0,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000017",
+    name: "The Arc Bag",
+    category: "Accessories",
+    price: 139,
+    color: "Ruby",
+    color_hex: "#c33636",
+    extra_colors: {
+      Espresso: "#513429",
+      Black: "#242324",
+    },
+    image: "/arc.jpg",
+    description:
+      "A structured bag with a curved handle and a compact front clasp. The flat base keeps its shape when set down.",
+    stock: {
+      "One size": 4,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000018",
+    name: "The Tide Maxi",
+    category: "Dresses",
+    price: 172,
+    color: "Mist blue",
+    color_hex: "#adc8de",
+    extra_colors: {
+      Wine: "#762438",
+      Emerald: "#1d664f",
+    },
+    image: "/tide.jpg",
+    description:
+      "A floor-skimming dress with a plunging neckline and a high side slit. The skirt opens into soft folds as you walk.",
+    stock: {
+      XS: 1,
+      S: 2,
+      M: 4,
+      L: 0,
+      XL: 1,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000019",
+    name: "The Iris Earrings",
+    category: "Accessories",
+    price: 68,
+    color: "Indigo",
+    color_hex: "#3a526c",
+    extra_colors: {
+      Emerald: "#1d664f",
+      Ruby: "#c33636",
+    },
+    image: "/iris.jpg",
+    description:
+      "Faceted centers framed with clear stones catch the light. A small drop gives each earring a little movement.",
+    stock: {
+      "One size": 2,
+    },
+    published: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000020",
+    name: "The Bloom Pumps",
+    category: "Footwear",
+    price: 154,
+    color: "Indigo",
+    color_hex: "#3a526c",
+    extra_colors: {
+      Ruby: "#c33636",
+    },
+    image: "/bloom.jpg",
+    description:
+      "Pointed pumps with a vivid floral print and a slender heel. The low-cut sides leave a clean line across the foot.",
+    stock: {
+      "36": 1,
+      "37": 3,
+      "38": 4,
+      "39": 2,
+      "40": 0,
+      "41": 1,
+    },
+    published: true,
+  },
+];
