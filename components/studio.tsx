@@ -360,8 +360,8 @@ export function Inventory({
   reload,
 }: {
   products: Product[];
-  edit: (p: Product) => void;
-  reload: () => Promise<void>;
+  edit?: (p: Product) => void;
+  reload?: () => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All products");
@@ -422,7 +422,13 @@ export function Inventory({
           className="stock-entry tw:transition-colors tw:hover:bg-white tw:md:px-3"
         >
           <div className="stock-row">
-            <button className="item-name" onClick={() => edit(p)}>
+            <button
+              className="item-name"
+              aria-expanded={edit ? undefined : open?.id === p.id}
+              onClick={() =>
+                edit ? edit(p) : setOpen(open?.id === p.id ? null : p)
+              }
+            >
               <span className="thumb">
                 <Photo src={p.image} alt="" />
               </span>
@@ -446,29 +452,45 @@ export function Inventory({
             <button
               className="units"
               aria-expanded={open?.id === p.id}
-              aria-label={"Edit stock for " + p.name}
+              aria-label={
+                (reload ? "Edit stock for " : "View stock for ") + p.name
+              }
               onClick={() => setOpen(open?.id === p.id ? null : p)}
             >
-              {stockCount(p)} units <Pencil size={12} />
+              {stockCount(p)} units{" "}
+              {reload ? <Pencil size={12} /> : <ChevronDown size={14} />}
             </button>
             <small className={p.published ? "published" : ""}>
               {p.published ? "Published" : "Draft"}
             </small>
-            <button
-              className="icon"
-              aria-label={"Edit " + p.name}
-              onClick={() => edit(p)}
-            >
-              <Pencil size={16} />
-            </button>
+            {edit && (
+              <button
+                className="icon"
+                aria-label={"Edit " + p.name}
+                onClick={() => edit(p)}
+              >
+                <Pencil size={16} />
+              </button>
+            )}
           </div>
-          {open?.id === p.id && (
-            <StockForm
-              item={open}
-              close={() => setOpen(null)}
-              reload={reload}
-            />
-          )}
+          {open?.id === p.id &&
+            (reload ? (
+              <StockForm
+                item={open}
+                close={() => setOpen(null)}
+                reload={reload}
+              />
+            ) : (
+              <div className="demo-stock">
+                <p>{p.description}</p>
+                <strong>Stock by size</strong>
+                {Object.entries(p.stock).map(([size, count]) => (
+                  <span key={size}>
+                    {size} · {count}
+                  </span>
+                ))}
+              </div>
+            ))}
         </div>
       ))}
       {!rows.length && <p>No products in this selection.</p>}
@@ -487,7 +509,7 @@ export function Customers({
 }: {
   messages: Enquiry[];
   busy: boolean;
-  onDelete: (m: Enquiry) => void;
+  onDelete?: (m: Enquiry) => void;
 }) {
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState("All contacts");
@@ -568,9 +590,11 @@ export function Customers({
             </small>
             <span>{new Date(latest.created_at).toLocaleDateString()}</span>
           </summary>
-          <a className="text-link" href={"mailto:" + latest.email}>
-            Email customer
-          </a>
+          {onDelete && (
+            <a className="text-link" href={"mailto:" + latest.email}>
+              Email customer
+            </a>
+          )}
           <h3>Enquiry history</h3>
           {history.map((m) => (
             <article className="history-entry" key={m.id}>
@@ -583,7 +607,7 @@ export function Customers({
                   {new Date(m.created_at).toLocaleString()}{" "}
                   {m.inbox_hidden && " · Archived"}
                 </small>
-                {(m.completed || m.cancelled) && (
+                {onDelete && (m.completed || m.cancelled) && (
                   <button
                     className="text-link"
                     disabled={busy}

@@ -147,6 +147,45 @@ html:has(.header) {
 .demo-notice a:focus-visible {
   outline-color: white;
 }
+.demo-notice a[href="/admin-demo"] {
+  display: inline-block;
+  margin-inline-start: 10px;
+}
+.demo-studio .section-title {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.demo-badge, .demo-stock, .demo-piece {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.demo-badge {
+  gap: 7px;
+  background: #f1e5e1;
+  color: var(--wine);
+  border-radius: 24px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.demo-stock, .demo-piece {
+  padding: 16px;
+  background: #efebe5;
+}
+.demo-stock {
+  flex-wrap: wrap;
+}
+.demo-stock p {
+  width: 100%;
+}
+.demo-piece strong {
+  margin-left: auto;
+}
+.demo-studio .customer h3 {
+  margin-top: 20px;
+}
 .demo-reminder {
   font-size: 14px;
   color: var(--wine);

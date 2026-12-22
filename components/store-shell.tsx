@@ -104,6 +104,8 @@ export const navigation = [
 ];
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
+  // The public tour uses only bundled samples, without a session or shopping bag.
+  if (usePathname() === "/admin-demo") return <main id="main">{children}</main>;
   return (
     <ConfirmationProvider>
       <StoreContent>{children}</StoreContent>
@@ -300,6 +302,7 @@ function StoreContent({ children }: { children: React.ReactNode }) {
         <p className="demo-notice">
           <span>Demo project by <a href="https://crispyxd.vercel.app/" target="_blank" rel="noopener noreferrer">crispyxd</a>.</span>{" "}
           <span>All products are fictional and unavailable for purchase.</span>
+          {" "}<Link href="/admin-demo">Explore admin demo</Link>
         </p>
       )}
       {!isAdmin && (
@@ -380,6 +383,7 @@ function StoreContent({ children }: { children: React.ReactNode }) {
           </span>
           <nav aria-label="Footer navigation">
             <Link href="/#about">About us</Link>
+            <Link href="/admin-demo">Admin demo</Link>
             <Link href="/products">Products</Link>
             <Link href="/contact">Contact</Link>
           </nav>
