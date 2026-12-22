@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, LogOut, RefreshCw } from "lucide-react";
-import { configured, database, googleSignInEnabled } from "@/lib/supabase";
+import { authErrorMessage, configured, database, googleSignInEnabled } from "@/lib/supabase";
 import type { Enquiry } from "@/lib/preview";
 import { EnquiryItems, EnquiryStatus, CancelledItems } from "./enquiry-items";
 import { AccountSettings, UsernameField } from "./account-settings";
@@ -119,11 +119,7 @@ export function Account() {
         notify("Signed in.");
       }
     } catch (error) {
-      setStatus(
-        error instanceof Error && error.name === "AuthApiError"
-          ? error.message
-          : "Could not reach the account service. Please try again.",
-      );
+      setStatus(authErrorMessage(error));
     } finally {
       setBusy(false);
     }

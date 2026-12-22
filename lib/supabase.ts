@@ -35,6 +35,29 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 export const configured = Boolean(url && key);
 export const incomplete = Boolean(url) !== Boolean(key);
+
+export function authErrorMessage(error: unknown, staff = false) {
+  const failure = error as { code?: string; message?: string } | null;
+  if (failure?.code === "captcha_failed" || /captcha/i.test(failure?.message ?? "")) {
+    return staff
+      ? "Supabase requires CAPTCHA, but this site has no CAPTCHA widget. Check Bot and Abuse Protection in Supabase Auth."
+      : "We couldn’t complete the security check. Please contact the studio for help.";
+  }
+  switch (failure?.code) {
+    case "invalid_credentials":
+      return "Sign-in failed. Check your email and password.";
+    case "email_not_confirmed":
+      return "Confirm your email before signing in.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many requests. Wait a few minutes before trying again.";
+    default:
+      return !staff && error instanceof Error && error.name === "AuthApiError"
+        ? error.message
+        : "Could not complete the account request. Please try again.";
+  }
+}
+
 export async function googleSignInEnabled() {
   if (!url || !key) return false;
   const response = await fetch(new URL("/auth/v1/settings", url), {

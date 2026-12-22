@@ -23,7 +23,7 @@ import {
   type CatalogOption,
   type Product,
 } from "@/lib/catalog";
-import { configured, database, incomplete } from "@/lib/supabase";
+import { authErrorMessage, configured, database, incomplete } from "@/lib/supabase";
 import {
   previewOptions,
   previewMessages,
@@ -176,13 +176,13 @@ export function Admin() {
     setStatus("");
     try {
       const { error } = await database().auth.signInWithPassword({
-        email: String(data.get("email")),
+        email: String(data.get("email")).trim(),
         password: String(data.get("password")),
       });
       if (error) throw error;
       await load();
-    } catch {
-      setStatus("Sign-in failed. Check your email and password.");
+    } catch (error) {
+      setStatus(authErrorMessage(error, true));
     } finally {
       setBusy(false);
     }

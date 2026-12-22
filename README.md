@@ -55,17 +55,21 @@ Use two Vercel projects with the same Git repository, root folder and Supabase p
 
 | Suggested project name | VEYRA_SITE | Home page | Other routes |
 | --- | --- | --- | --- |
-| verya | store | Storefront | Products, contact and account. The old /admin link redirects home. |
-| verya-admin | admin | Staff sign-in and dashboard | Storefront routes redirect to staff home. |
+| veyra-fashions | store | Storefront | Products, contact and account. The old /admin link redirects home. |
+| veyra-admin-site | admin | Staff sign-in and dashboard | Storefront routes redirect to staff home. |
 
-The requested production domains are `verya.vercel.app` for the shop and `verya-admin.vercel.app` for staff. Confirm availability and assignment in each project's Settings → Domains before configuring Supabase.
+The production domains are `veyra-fashions.vercel.app` for the shop and `veyra-admin-site.vercel.app` for staff.
+
+Both forms use Supabase password sign-in without a CAPTCHA widget. In Supabase Authentication → Bot and Abuse Protection, leave CAPTCHA disabled for this configuration. Keep rate limits enabled. To enable CAPTCHA later, first integrate a supported widget and submit its token on both sites.
+
+The app has no SMTP credentials. Existing confirmed accounts can sign in with passwords without sending email. Supabase handles confirmation, recovery and email changes. Leave custom SMTP off if you have no provider. The default email service is restricted to project team addresses.
 
 Set the mode separately in **both** projects for Production and Preview. The Vercel default is `store`. Locally, leaving the mode unset keeps the shop at `/` and staff at `/admin`. The sites have separate login sessions. The admin project requires the same Supabase credentials as the store and checks staff membership in `store_admins`.
 
 1. Include the app, components, lib, public, scripts, supabase, package lockfile and configuration files in Git. Keep `.env` private. The blank `.env.example` is safe to commit.
 2. Import the repository twice in Vercel with the names and modes above. Select Next.js and set the root to the folder containing this package.json. Use `.` if fashion is the repository root or `fashion` if you pushed the parent directory. Use Node.js 24.x, npm and the default Next.js build and output settings.
 3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production and any connected Preview environment before building. Use the HTTPS project URL and the `sb_publishable_` key. Keep secret keys out of the frontend. Redeploy after changing values.
-4. Once assigned, set the Supabase Auth Site URL to `https://verya.vercel.app` and add `https://verya.vercel.app/account` to Redirect URLs. If Vercel assigned a different shop domain, use it in both URLs. Retain localhost for development. Google uses the callback URL shown in Supabase's Google provider settings. The admin site uses password sign-in. Configure SMTP or a Send Email hook before testing email links outside the project team.
+4. Once assigned, set the Supabase Auth Site URL to `https://veyra-fashions.vercel.app` and add `https://veyra-fashions.vercel.app/account` to Redirect URLs. If Vercel assigned a different shop domain, use it in both URLs. Retain localhost for development. Google uses the callback URL shown in Supabase's Google provider settings. The admin site uses password sign-in. Configure SMTP or a Send Email hook before testing email links outside the project team.
 5. Test guest browsing, sign-up, Google sign-in, password reset, a test enquiry and cancellation, then check admin access with both a customer and a staff account. Use test data. Completing a product enquiry changes inventory.
 
 For a browser-only storefront demo, explicitly set `VEYRA_BROWSER_DEMO=1` in the store project and leave both Supabase variables unset. Accounts and live product enquiries are unavailable. The admin build requires Supabase. Local development still supports `npm run dev:demo`.
