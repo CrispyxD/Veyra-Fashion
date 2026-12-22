@@ -33,6 +33,34 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 18px;
 }
+/* Keep native scrolling and respect the system's high-contrast palette. */
+@media (forced-colors: none) {
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-color: var(--wine) var(--paper);
+    }
+  }
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: var(--paper);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--wine);
+    border: 3px solid var(--paper);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #592920;
+    border-width: 2px;
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--ink);
+  }
+}
 body {
   margin: 0;
   background: var(--paper);

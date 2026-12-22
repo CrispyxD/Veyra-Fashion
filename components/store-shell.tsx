@@ -355,7 +355,17 @@ function StoreContent({ children }: { children: React.ReactNode }) {
           <Link href="/" className="wordmark">
             Veyra.
           </Link>
-          <span>© 2026 Veyra Studio</span>
+          <span>
+            © 2026 Veyra Studio
+            <a
+              className="tw:mt-1 tw:block tw:w-fit tw:text-wine"
+              href="https://crispyxd.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Made by crispy
+            </a>
+          </span>
           <nav aria-label="Footer navigation">
             <Link href="/#about">About us</Link>
             <Link href="/products">Products</Link>
