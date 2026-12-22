@@ -297,6 +297,12 @@ function StoreContent({ children }: { children: React.ReactNode }) {
       }}
     >
       {!isAdmin && (
+        <p className="demo-notice">
+          <span>Demo project by <a href="https://crispyxd.vercel.app/" target="_blank" rel="noopener noreferrer">crispyxd</a>.</span>{" "}
+          <span>All products are fictional and unavailable for purchase.</span>
+        </p>
+      )}
+      {!isAdmin && (
         <header className="header">
           <Wordmark />
           <nav
@@ -590,6 +596,7 @@ function StoreContent({ children }: { children: React.ReactNode }) {
                     )}
                   </strong>
                 </div>
+                <p className="demo-reminder">Demo only. No payment or order will be processed.</p>
                 <Link
                   href={
                     user

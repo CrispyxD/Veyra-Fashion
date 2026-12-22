@@ -2,7 +2,7 @@
 import { useConfirmation } from "./confirmation";
 import { PasswordField } from "./password-field";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -94,7 +94,10 @@ export function Admin() {
   const [photos, setPhotos] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  // A response from an earlier session must never restore the staff view.
+  const loadId = useRef(0);
   const load = useCallback(async () => {
+    const request = ++loadId.current;
     if (incomplete) {
       setAccess("error");
       setStatus("Set both Supabase environment values.");
@@ -113,12 +116,14 @@ export function Admin() {
         data: { session },
         error: sessionError,
       } = await db.auth.getSession();
+      if (request !== loadId.current) return;
       if (sessionError) throw sessionError;
       if (!session) {
         setAccess("login");
         return;
       }
       const { data: staff, error } = await db.rpc("is_store_admin");
+      if (request !== loadId.current) return;
       if (error) throw error;
       if (!staff) {
         setAccess("denied");
@@ -136,6 +141,7 @@ export function Admin() {
           .order("created_at", { ascending: false }),
         db.from("catalog_options").select("*").order("name"),
       ]);
+      if (request !== loadId.current) return;
       if (choices.error) throw choices.error;
       setOptions(choices.data);
       if (catalog.error || inbox.error) throw catalog.error || inbox.error;
@@ -143,6 +149,7 @@ export function Admin() {
       setMessages(inbox.data as Enquiry[]);
       setAccess("admin");
     } catch {
+      if (request !== loadId.current) return;
       setAccess("error");
       setStatus(
         "Could not load store administration. Check the connection and Supabase schema.",
@@ -154,19 +161,33 @@ export function Admin() {
       const initial = requestAnimationFrame(() => void load());
       return () => cancelAnimationFrame(initial);
     }
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    let sessionUser: string | undefined;
     const {
       data: { subscription },
-    } = database().auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
-        setAccess("login");
+    } = database().auth.onAuthStateChange((event, session) => {
+      const nextUser = session?.user.id;
+      if (event === "SIGNED_OUT" || (sessionUser && sessionUser !== nextUser)) {
+        clearTimeout(pending);
+        loadId.current++;
+        setAccess(nextUser ? "loading" : "login");
         setProducts([]);
         setMessages([]);
         setDraft(null);
+        setOptions([]);
+        setPhotos([]);
+        setStatus("");
       }
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION")
-        setTimeout(() => void load(), 0);
+      sessionUser = nextUser;
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+        clearTimeout(pending);
+        pending = setTimeout(() => void load(), 0);
+      }
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(pending);
+      subscription.unsubscribe();
+    };
   }, [load]);
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -180,7 +201,6 @@ export function Admin() {
         password: String(data.get("password")),
       });
       if (error) throw error;
-      await load();
     } catch (error) {
       setStatus(authErrorMessage(error, true));
     } finally {

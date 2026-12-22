@@ -51,6 +51,14 @@ Supabase row-level security controls live data access. Shoppers can read publish
 
 ## Vercel
 
+### Security checks
+
+The demo saves real account and enquiry data. Use sample details for testing. Review Supabase Security Advisor after changes to authentication or database permissions.
+
+If the advisor lists public execution of the event trigger function `public.rls_auto_enable()`, run [restrict-rls-helper.sql](supabase/restrict-rls-helper.sql) once in the Supabase SQL Editor. This removes the visitor and customer execution grants while leaving the event trigger enabled. Run the advisor again to confirm. Check leaked password protection in Supabase Auth if available on your plan.
+
+### Deployment
+
 Use two Vercel projects with the same Git repository, root folder and Supabase project. Keep the existing database. Skip setup SQL and seeding when deploying this configured project.
 
 | Suggested project name | VEYRA_SITE | Home page | Other routes |

@@ -186,7 +186,10 @@ function StudioForm({
           </>
         ) : (
           <>
-            <p>Ask about a piece, a size, or the collection.</p>
+            <p>
+              This is a demo. All products are fictional. Messages and photos
+              are saved, so please use sample details and avoid personal photos.
+            </p>
             <EnquiryItems items={pieces} />
             <form
               onSubmit={submit}
