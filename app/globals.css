@@ -186,6 +186,47 @@ html:has(.header) {
 .demo-studio .customer h3 {
   margin-top: 20px;
 }
+.sample-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px var(--gutter);
+  border-bottom: 1px solid var(--rule);
+  background: #f3ede4;
+  font-size: 14px;
+}
+.sample-notice svg, .service-pause svg {
+  flex-shrink: 0;
+}
+.sample-notice .text-link, .service-pause .text-link, .sample-notice svg,
+.service-pause > svg, .service-pause em {
+  color: var(--wine);
+}
+.sample-notice .text-link {
+  white-space: nowrap;
+}
+.header + main > .service-pause {
+  align-items: center;
+  text-align: center;
+  text-wrap: balance;
+  min-height: 65svh;
+}
+.service-pause > svg, .service-pause .solid {
+  margin-bottom: 20px;
+}
+@media (max-width: 600px) {
+  .sample-notice {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 4px 10px;
+  }
+  .sample-notice .text-link {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
 .demo-reminder {
   font-size: 14px;
   color: var(--wine);
@@ -2452,9 +2493,6 @@ html:has(.confirmation[open]) {
     padding: 6px 2px;
     gap: 4px;
     font-size: 12px;
-  }
-  .studio aside nav button:nth-child(n+4) {
-    grid-column: span 3;
   }
   .studio aside .inbox-count {
     margin-left: 2px;

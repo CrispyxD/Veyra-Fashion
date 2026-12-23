@@ -50,25 +50,29 @@ export function previewProducts() {
 const optionKey = "veyra-catalog-options-v3";
 export function previewOptions(): CatalogOption[] {
   const saved = readLocal<CatalogOption[] | null>(optionKey, null);
-  if (saved) return saved;
-  const options = readLocal<CatalogOption[]>("veyra-catalog-options-v2", [
-    ...categories.map((name) => ({
-      kind: "category" as const,
-      name,
-      hex: null,
-    })),
-    ...Object.entries(shades).map(([name, hex]) => ({
-      kind: "color" as const,
-      name,
-      hex,
-    })),
-    ...readLocal<CatalogOption[]>("veyra-options", []),
-  ]);
+  const options =
+    saved ??
+    readLocal<CatalogOption[]>("veyra-catalog-options-v2", [
+      ...categories.map((name) => ({
+        kind: "category" as const,
+        name,
+        hex: null,
+      })),
+      ...Object.entries(shades).map(([name, hex]) => ({
+        kind: "color" as const,
+        name,
+        hex,
+      })),
+      ...readLocal<CatalogOption[]>("veyra-options", []),
+    ]);
   function add(option: CatalogOption) {
     if (!options.some((o) => o.kind === option.kind && o.name === option.name))
       options.push(option);
   }
-  for (const p of seasonal) {
+  for (const p of previewProducts()) {
+    for (const name of Object.keys(p.stock))
+      add({ kind: "size", name, hex: null });
+    if (saved) continue;
     add({ kind: "category", name: p.category, hex: null });
     add({ kind: "color", name: p.color, hex: p.color_hex ?? null });
     for (const [name, hex] of Object.entries(p.extra_colors || {}))
@@ -96,6 +100,11 @@ export function changePreviewOption(
     throw new Error("Duplicate option");
   const products = previewProducts();
   const updated = products.map((p) => {
+    if (kind === "size") {
+      if (original && Object.hasOwn(p.stock, original))
+        throw new Error("Size in use");
+      return p;
+    }
     if (
       !original ||
       !(kind === "category"

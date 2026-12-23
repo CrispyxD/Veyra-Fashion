@@ -9,10 +9,17 @@ import {
   Inbox,
   Package,
   Palette,
+  Ruler,
   Tags,
   Users,
 } from "lucide-react";
-import { colorHex, money, productColors, samples } from "@/lib/catalog";
+import {
+  compareSizes,
+  colorHex,
+  money,
+  productColors,
+  samples,
+} from "@/lib/catalog";
 import type { Enquiry } from "@/lib/preview";
 import { Customers, Inventory } from "./studio";
 import { EnquiryItems } from "./enquiry-items";
@@ -22,6 +29,7 @@ const tabs = [
   ["Products", Package],
   ["Categories", Tags],
   ["Colors", Palette],
+  ["Sizes", Ruler],
   ["Customers", Users],
   ["Inbox", Inbox],
 ] as const;
@@ -90,37 +98,39 @@ const messages = [
   ),
 ];
 
-function Groups({ colors }: { colors: boolean }) {
+function Groups({ colors, sizes }: { colors: boolean; sizes: boolean }) {
   const names = (p: (typeof products)[number]) =>
-    colors ? productColors(p) : [p.category];
-  return [...new Set(products.flatMap(names))].sort().map((name) => {
-    const matches = products.filter((p) => names(p).includes(name));
-    return (
-      <details key={name} className="group-list">
-        <summary className="option-line">
-          {colors && (
-            <i
-              className="swatch"
-              style={{ backgroundColor: colorHex(matches[0], name) }}
-            />
-          )}
-          <strong>{name}</strong>
-          <span>
-            {matches.length} {matches.length === 1 ? "product" : "products"}
-          </span>
-          <ChevronDown size={16} />
-        </summary>
-        {matches.map((p) => (
-          <div className="demo-piece" key={p.id}>
-            <span className="thumb">
-              <Photo src={p.image} alt="" />
+    sizes ? Object.keys(p.stock) : colors ? productColors(p) : [p.category];
+  return [...new Set(products.flatMap(names))]
+    .sort(sizes ? compareSizes : undefined)
+    .map((name) => {
+      const matches = products.filter((p) => names(p).includes(name));
+      return (
+        <details key={name} className="group-list">
+          <summary className="option-line">
+            {colors && (
+              <i
+                className="swatch"
+                style={{ backgroundColor: colorHex(matches[0], name) }}
+              />
+            )}
+            <strong>{name}</strong>
+            <span>
+              {matches.length} {matches.length === 1 ? "product" : "products"}
             </span>
-            {p.name} <strong>{money(p.price)}</strong>
-          </div>
-        ))}
-      </details>
-    );
-  });
+            <ChevronDown size={16} />
+          </summary>
+          {matches.map((p) => (
+            <div className="demo-piece" key={p.id}>
+              <span className="thumb">
+                <Photo src={p.image} alt="" />
+              </span>
+              {p.name} <strong>{money(p.price)}</strong>
+            </div>
+          ))}
+        </details>
+      );
+    });
 }
 
 function DemoInbox() {
@@ -219,8 +229,12 @@ export function AdminDemo() {
             </span>
           </div>
           {tab === "Products" && <Inventory products={products} />}
-          {(tab === "Categories" || tab === "Colors") && (
-            <Groups key={tab} colors={tab === "Colors"} />
+          {(tab === "Sizes" || tab === "Categories" || tab === "Colors") && (
+            <Groups
+              sizes={tab === "Sizes"}
+              key={tab}
+              colors={tab === "Colors"}
+            />
           )}
           {tab === "Customers" && (
             <Customers messages={messages} busy={false} />

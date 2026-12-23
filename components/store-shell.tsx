@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   CircleCheck,
+  CloudOff,
   Menu,
   Minus,
   Plus,
@@ -29,6 +30,7 @@ import {
 import {
   money,
   samples,
+  sizeEntries,
   productColors,
   colorHex,
   searchProduct,
@@ -135,6 +137,10 @@ function StoreContent({ children }: { children: React.ReactNode }) {
   );
   const [loading, setLoading] = useState(configured);
   const [error, setError] = useState("");
+  const [fallback, setFallback] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
+  const [sampleLines, setSampleLines] = useState<Line[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [notice, setNotice] = useState<{ message: string; id: number } | null>(
@@ -161,27 +167,72 @@ function StoreContent({ children }: { children: React.ReactNode }) {
       setProducts(previewProducts().filter((p) => p.published));
       return;
     }
-    setLoading(true);
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    setChecking(true);
+    if (!fallback) setLoading(true);
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const { data, error } = await database()
+      const request = database()
         .from("products")
         .select("*")
         .eq("published", true)
         .order("created_at", { ascending: false })
-        .order("id");
+        .order("id")
+        .abortSignal(controller.signal);
+      const { data, error } = await Promise.race([
+        request,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(new Error("Catalog timeout"));
+          }, 8000);
+        }),
+      ]);
       if (error) throw error;
       setProducts(data as Product[]);
+      if (fallback) {
+        setFallback(false);
+        setPanel(null);
+        setSampleLines([]);
+        notify("Live collection restored. Your original bag is back.");
+      }
       setError("");
     } catch {
-      setError("The collection could not load. Please try again.");
+      if (!fallback) {
+        setPanel(null);
+        setProducts(samples.filter((p) => p.published));
+        setFallback(true);
+      }
     } finally {
+      clearTimeout(timer);
+      checkingRef.current = false;
+      setChecking(false);
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, fallback, notify]);
+  useEffect(() => {
+    if (!fallback || isAdmin) return;
+    const retry = () => {
+      if (!document.hidden) void refresh();
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    const timer = window.setInterval(retry, 60000);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+      window.clearInterval(timer);
+    };
+  }, [fallback, isAdmin, refresh]);
+  const checkedPath = useRef("");
   useEffect(() => {
     if (isAdmin) return;
     const initial = requestAnimationFrame(() => {
-      void refresh();
+      if (checkedPath.current === pathname) return;
+      checkedPath.current = pathname;
+      if (!fallback) void refresh();
       setLines(readLocal<Line[]>("veyra-bag", []));
     });
     function sync(event: StorageEvent) {
@@ -196,7 +247,7 @@ function StoreContent({ children }: { children: React.ReactNode }) {
       window.removeEventListener("catalog-change", refresh);
       window.removeEventListener("storage", sync);
     };
-  }, [refresh, isAdmin]);
+  }, [refresh, isAdmin, pathname, fallback]);
   useEffect(() => {
     if (panel && !dialog.current?.open) dialog.current?.showModal();
     if (panel === "search" && searchScroll !== null && dialog.current) {
@@ -214,10 +265,14 @@ function StoreContent({ children }: { children: React.ReactNode }) {
     );
     setSelectedColor(color || p.color);
     setSelected(p);
-    setSize(Object.keys(p.stock).find((s) => p.stock[s] > 0) || "");
+    setSize(sizeEntries(p).find(([,n]) => n > 0)?.[0] || "");
     setPanel("product");
   }
   function update(next: Line[]) {
+    if (fallback) {
+      setSampleLines(next);
+      return;
+    }
     setLines(next);
     try {
       localStorage.setItem("veyra-bag", JSON.stringify(next));
@@ -233,7 +288,7 @@ function StoreContent({ children }: { children: React.ReactNode }) {
       0,
     );
   }
-  for (const line of lines) {
+  for (const line of fallback ? sampleLines : lines) {
     const product = products.find((p) => p.id === line.id);
     if (!product) continue;
     const color = line.color || product.color;
@@ -267,6 +322,12 @@ function StoreContent({ children }: { children: React.ReactNode }) {
   }
   const results = products.filter((p) => searchProduct(p, query));
   const close = () => setPanel(null);
+  const needsService = pathname === "/account" || pathname === "/contact";
+  const retryButton = (
+    <button className="text-link" disabled={checking} onClick={refresh}>
+      {checking ? "Checking…" : "Try again"}
+    </button>
+  );
   const navLinks = navigation.map(([name, href], index) => (
     <Link
       key={name}
@@ -358,7 +419,24 @@ function StoreContent({ children }: { children: React.ReactNode }) {
         </header>
       )}
       <main id="main" key={pathname}>
-        {children}
+        {fallback && !isAdmin && !needsService && (
+          <div className="sample-notice" role="status">
+            <CloudOff size={18} aria-hidden />
+            <span>Sample collection · We can’t reach the store right now. Sign-in and enquiries are temporarily unavailable.</span>
+            {retryButton}
+          </div>
+        )}
+        {needsService && fallback ? (
+          <section className="access section service-pause">
+            <CloudOff size={28} aria-hidden />
+            <h1>{pathname === "/account" ? "Accounts" : "Enquiries"} <em>temporarily unavailable.</em></h1>
+            <p role="status">We can’t reach the store right now. Sign-in and enquiries are paused, but you can still browse the sample collection.</p>
+            <Link className="solid" href="/products">Browse sample pieces <ArrowRight size={16} /></Link>
+            {retryButton}
+          </section>
+        ) : needsService && loading && !products.length ? (
+          <p className="section" role="status">Connecting to the store…</p>
+        ) : children}
       </main>
       {!isAdmin && (
         <footer>
@@ -506,9 +584,9 @@ function StoreContent({ children }: { children: React.ReactNode }) {
               </fieldset>
               <fieldset className="sizes">
                 <legend>
-                  {"36" in selected.stock ? "Choose size (EU)" : "Choose size"}
+                  {selected.category === "Footwear" && Object.keys(selected.stock).every(s=>/^\d+$/.test(s)) ? "Choose size (EU)" : "Choose size"}
                 </legend>
-                {Object.entries(selected.stock).map(([s, n]) => (
+                {sizeEntries(selected).map(([s, n]) => (
                   <button
                     type="button"
                     key={s}
@@ -601,7 +679,9 @@ function StoreContent({ children }: { children: React.ReactNode }) {
                   </strong>
                 </div>
                 <p className="demo-reminder">Demo only. No payment or order will be processed.</p>
-                <Link
+                {fallback ? (
+                  <p role="status">This sample bag is temporary. Your original bag will return when the store reconnects. Enquiries are paused.</p>
+                ) : <Link
                   href={
                     user
                       ? "/contact?subject=Product%20enquiry&bag=1"
@@ -612,7 +692,7 @@ function StoreContent({ children }: { children: React.ReactNode }) {
                 >
                   {user ? "Enquire about these pieces" : "Sign in to enquire"}{" "}
                   <ArrowRight size={16} />
-                </Link>
+                </Link>}
               </>
             ) : (
               <>

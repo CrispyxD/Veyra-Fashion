@@ -186,9 +186,30 @@ on conflict do nothing;
 
 grant update(name,hex), delete on public.catalog_options to authenticated;
 
+alter table public.catalog_options
+  drop constraint catalog_options_kind_check,
+  drop constraint catalog_options_check,
+  add constraint catalog_options_kind_check check (kind in ('category','color','size')),
+  add constraint catalog_options_check check (
+    (kind='color' and hex is not null and hex ~ '^#[0-9A-Fa-f]{6}$')
+    or (kind in ('category','size') and hex is null)
+  );
+
+insert into public.catalog_options(kind,name)
+select distinct 'size', jsonb_object_keys(stock) from public.products
+on conflict do nothing;
+
 create or replace function public.sync_catalog_option() returns trigger
 language plpgsql security invoker set search_path = '' as $$
 begin
+  if old.kind = 'size' then
+    if exists(select from public.products where stock ? old.name) then
+      raise exception 'Remove size from products first' using errcode = '23503';
+    end if;
+    if tg_op = 'DELETE' then return old; end if;
+    if new.kind <> old.kind then raise exception 'Cannot change option kind'; end if;
+    return new;
+  end if;
   if tg_op = 'DELETE' then
     if exists (
       select 1 from public.products where

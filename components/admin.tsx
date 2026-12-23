@@ -12,6 +12,7 @@ import {
   X,
   Package,
   Palette,
+  Ruler,
   Tags,
   Users,
   Inbox,
@@ -20,10 +21,16 @@ import {
 import {
   shades,
   productColors,
+  compareSizes,
   type CatalogOption,
   type Product,
 } from "@/lib/catalog";
-import { authErrorMessage, configured, database, incomplete } from "@/lib/supabase";
+import {
+  authErrorMessage,
+  configured,
+  database,
+  incomplete,
+} from "@/lib/supabase";
 import {
   previewOptions,
   previewMessages,
@@ -48,7 +55,7 @@ const fresh = (): Product => ({
   color: "",
   image: "",
   published: false,
-  stock: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
+  stock: {},
 });
 function fileUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -91,6 +98,15 @@ export function Admin() {
   for (const o of options) if (o.hex) colors.set(o.name, o.hex);
   const [tab, setTab] = useState("Products");
   const [draft, setDraft] = useState<Product | null>(null);
+  const sizes = [
+    ...new Set([
+      ...options.filter((o) => o.kind === "size").map((o) => o.name),
+      ...products.flatMap((p) => Object.keys(p.stock)),
+    ]),
+  ].sort(compareSizes);
+  const selectedSizes = draft
+    ? Object.keys(draft.stock).sort(compareSizes)
+    : [];
   const [photos, setPhotos] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -302,6 +318,10 @@ export function Admin() {
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || busy) return;
+    if (!selectedSizes.length) {
+      setStatus("Choose at least one size.");
+      return;
+    }
     const product = {
       ...draft,
       name: draft.name.trim(),
@@ -442,6 +462,7 @@ export function Admin() {
     ["Products", Package],
     ["Categories", Tags],
     ["Colors", Palette],
+    ["Sizes", Ruler],
     ["Customers", Users],
     ["Inbox", Inbox],
   ] as const;
@@ -706,47 +727,62 @@ export function Admin() {
                 </div>
               ))}
             </div>
-            <label>
-              Size range
-              <select
-                value={
-                  "One size" in draft.stock
-                    ? "One size"
-                    : "36" in draft.stock
-                      ? "EU 36–41"
-                      : "XS – XL"
-                }
-                onChange={async (e) => {
-                  const range = e.target.value;
-                  if (
-                    Object.values(draft.stock).some(Boolean) &&
-                    !(await ask({
-                      title: "Reset stock quantities?",
-                      detail: `Switching to ${range} sets every size in this draft to zero. Saved stock changes only when you save the product.`,
-                      action: "Reset stock",
-                      reset: true,
-                    }))
-                  )
-                    return;
-                  setDraft({
-                    ...draft,
-                    stock:
-                      range === "One size"
-                        ? { "One size": 0 }
-                        : range === "EU 36–41"
-                          ? { 36: 0, 37: 0, 38: 0, 39: 0, 40: 0, 41: 0 }
-                          : fresh().stock,
-                  });
-                }}
-              >
-                <option>XS – XL</option>
-                <option>EU 36–41</option>
-                <option>One size</option>
-              </select>
-            </label>
+            <fieldset className="color-picker size-picker">
+              <legend>Available sizes</legend>
+              {sizes.map((size) => {
+                const chosen = Object.hasOwn(draft.stock, size);
+                return (
+                  <button
+                    type="button"
+                    key={size}
+                    aria-pressed={chosen}
+                    onClick={async () => {
+                      const stock = { ...draft.stock };
+                      if (chosen) {
+                        if (
+                          messages.some(
+                            (m) =>
+                              !m.cancelled &&
+                              (!m.completed || m.stock_deducted) &&
+                              m.items?.some(
+                                (line) =>
+                                  line.id === draft.id && line.size === size,
+                              ),
+                          )
+                        ) {
+                          setStatus(
+                            "An enquiry uses this size. Set its stock to zero to stop new orders.",
+                          );
+                          return;
+                        }
+                        if (
+                          stock[size] > 0 &&
+                          !(await ask({
+                            title: "Remove size " + size + "?",
+                            detail:
+                              "Saving will remove " +
+                              stock[size] +
+                              " units from this product. Other sizes will keep their stock.",
+                            action: "Remove size",
+                          }))
+                        )
+                          return;
+                        delete stock[size];
+                      } else stock[size] = 0;
+                      setDraft({ ...draft, stock });
+                      setStatus("");
+                    }}
+                  >
+                    {chosen && <span aria-hidden="true">✓ </span>}
+                    {size}
+                  </button>
+                );
+              })}
+              <small>Choose at least one size. Manage labels in Sizes.</small>
+            </fieldset>
             <fieldset className="stock">
               <legend>Stock by size</legend>
-              {Object.keys(draft.stock).map((s) => (
+              {selectedSizes.map((s) => (
                 <label key={s}>
                   {s}
                   <input
@@ -792,10 +828,13 @@ export function Admin() {
             }}
           />
         )}
-        {(tab === "Categories" || tab === "Colors") && (
+        {(tab === "Categories" || tab === "Colors" || tab === "Sizes") && (
           <Options
             key={tab}
-            kind={tab === "Colors" ? "color" : "category"}
+            sizes={sizes}
+            kind={
+              tab === "Sizes" ? "size" : tab === "Colors" ? "color" : "category"
+            }
             colors={colors}
             categories={categoryNames}
             products={products}

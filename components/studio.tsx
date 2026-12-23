@@ -5,6 +5,7 @@ import { useConfirmation } from "./confirmation";
 import {
   money,
   stockCount,
+  sizeEntries,
   searchProduct,
   productColors,
   colorHex,
@@ -23,6 +24,7 @@ import { EnquiryItems, CancelledItems, EnquiryStatus } from "./enquiry-items";
 import { References } from "./gallery";
 
 export function Options({
+  sizes,
   kind,
   colors,
   categories,
@@ -33,11 +35,17 @@ export function Options({
   kind: CatalogOption["kind"];
   colors: Map<string, string>;
   categories: string[];
+  sizes: string[];
   products: Product[];
   onEdit: (product: Product) => void;
   onChanged: () => Promise<void>;
 }) {
-  const names = kind === "category" ? categories : Array.from(colors.keys());
+  const names =
+    kind === "size"
+      ? sizes
+      : kind === "category"
+        ? categories
+        : Array.from(colors.keys());
   const ask = useConfirmation();
   const { notify } = useStore();
   const [editing, setEditing] = useState<string | null>(null);
@@ -89,7 +97,8 @@ export function Options({
       }
       setEditing(null);
       await onChanged();
-      const label = kind === "category" ? "Category" : "Color";
+      const label =
+        kind === "size" ? "Size" : kind === "category" ? "Category" : "Color";
       notify(
         item
           ? `${label} “${item.name}” ${original ? "updated" : "created"}.`
@@ -134,12 +143,20 @@ export function Options({
           Add {kind}
         </button>
       </form>
+      {kind === "size" && (
+        <p>
+          Choose sizes in the product editor and enter stock for each one.
+          Remove a size from all products before renaming or deleting it.
+        </p>
+      )}
       <p role="status">{feedback}</p>
       {names.map((name) => {
         const matches = products.filter((p) =>
-          kind === "category"
-            ? p.category === name
-            : productColors(p).includes(name),
+          kind === "size"
+            ? Object.hasOwn(p.stock, name)
+            : kind === "category"
+              ? p.category === name
+              : productColors(p).includes(name),
         );
         return (
           <details
@@ -165,8 +182,12 @@ export function Options({
                 type="button"
                 className="icon"
                 aria-label={"Edit " + kind + " " + name}
-                title={"Edit " + kind}
-                disabled={busy}
+                title={
+                  kind === "size" && matches.length
+                    ? "Remove from products before renaming"
+                    : "Edit " + kind
+                }
+                disabled={busy || (kind === "size" && matches.length > 0)}
                 onClick={(e) => {
                   e.preventDefault();
                   e.currentTarget.closest("details")!.open = true;
@@ -330,7 +351,7 @@ function StockForm({
   }
   return (
     <form onSubmit={save} className="quick-stock">
-      {Object.entries(item.stock).map(([size, n]) => (
+      {sizeEntries(item).map(([size, n]) => (
         <label key={size}>
           {size}
           <input
@@ -484,7 +505,7 @@ export function Inventory({
               <div className="demo-stock">
                 <p>{p.description}</p>
                 <strong>Stock by size</strong>
-                {Object.entries(p.stock).map(([size, count]) => (
+                {sizeEntries(p).map(([size, count]) => (
                   <span key={size}>
                     {size} · {count}
                   </span>

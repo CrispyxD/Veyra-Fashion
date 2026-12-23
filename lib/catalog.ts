@@ -4,7 +4,7 @@ export { seasonal };
 export const categories = ["Outerwear", "Tailoring", "Accessories"] as const;
 export type Category = string;
 export type CatalogOption = {
-  kind: "category" | "color";
+  kind: "category" | "color" | "size";
   name: string;
   hex: string | null;
 };
@@ -27,6 +27,29 @@ export function colorHex(p: Product, name: string) {
     shades[name] ||
     "#98877a"
   );
+}
+const clothing = [
+  "XXXS",
+  "XXS",
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "2XL",
+  "3XL",
+  "4XL",
+  "5XL",
+  "One size",
+];
+export function compareSizes(a: string, b: string) {
+  const rank = (s: string) =>
+    clothing.includes(s) ? clothing.indexOf(s) : clothing.length;
+  return rank(a) - rank(b) || a.localeCompare(b, "en", { numeric: true });
+}
+export function sizeEntries(p: Product) {
+  return Object.entries(p.stock).sort(([a], [b]) => compareSizes(a, b));
 }
 export function stockCount(p: Product) {
   return Object.values(p.stock).reduce((sum, n) => sum + n, 0);
