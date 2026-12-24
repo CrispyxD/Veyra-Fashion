@@ -53,7 +53,7 @@ export function ImageCredits() {
   return (
     <>
       <p>
-        Thank you to the photographers behind Veyra’s lookbook and collection.
+        Credits to the images used for Veyra’s lookbook and collection.
       </p>
       {sources.map(({ name, photos }) => (
         <section className="photo-credits" key={name}>
