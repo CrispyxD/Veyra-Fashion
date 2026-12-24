@@ -9,7 +9,7 @@ import {
   type CatalogOption,
 } from "./catalog";
 
-export const previewKey = "veyra-preview-products-v1";
+export const previewKey = "veyra-preview-products-v2";
 export type EnquiryItem = Pick<
   Product,
   "id" | "name" | "category" | "image" | "color" | "gallery" | "description"
@@ -43,7 +43,9 @@ export function readLocal<T>(key: string, fallback: T): T {
   }
 }
 export function previewProducts() {
-  const saved = readLocal<Product[]>(previewKey, samples);
+  const catalog = readLocal<Product[] | null>(previewKey, null);
+  if (catalog) return catalog;
+  const saved = readLocal<Product[]>("veyra-preview-products-v1", samples);
   const ids = new Set(saved.map((p) => p.id));
   return [...seasonal.filter((p) => !ids.has(p.id)), ...saved];
 }
@@ -161,6 +163,9 @@ export function updatePreviewEnquiry(message: Enquiry, action: EnquiryAction) {
   if (action === "delete" && !existing.completed && !existing.cancelled)
     throw new Error("Active enquiries cannot be deleted");
   const lines = existing.items ?? [];
+  if (action === "reopen" && lines.some(({ id }) =>
+    !previewProducts().some((product) => product.id === id)
+  )) throw new Error("Product no longer available");
   const adjust =
     lines.length > 0 &&
     (completed || (action === "reopen" && existing.stock_deducted));

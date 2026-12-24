@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Check,
   RotateCcw,
+  Trash2,
   Archive,
   Plus,
   X,
@@ -98,6 +99,8 @@ export function Admin() {
   for (const o of options) if (o.hex) colors.set(o.name, o.hex);
   const [tab, setTab] = useState("Products");
   const [draft, setDraft] = useState<Product | null>(null);
+  const savedProduct = products.find((p) => p.id === draft?.id);
+  const [deletingProduct, setDeletingProduct] = useState(false);
   const sizes = [
     ...new Set([
       ...options.filter((o) => o.kind === "size").map((o) => o.name),
@@ -314,6 +317,43 @@ export function Admin() {
     setDraft({ ...product, stock: { ...product.stock } });
     setPhotos([]);
     setStatus("");
+  }
+  async function deleteProduct(product: Product) {
+    if (busy || !(await ask({
+      title: "Delete product?",
+      detail: `Permanently delete “${product.name}” and its stock? Past enquiries and images will remain, but enquiries containing this product cannot be reopened.`,
+      action: "Delete product",
+    }))) return;
+
+    setBusy(true);
+    setDeletingProduct(true);
+    setStatus("");
+    const pending = "Complete or cancel pending enquiries for this product before deleting it.";
+    try {
+      if (configured) {
+        const { error } = await database().from("products").delete()
+          .eq("id", product.id).select("id").single();
+        if (error) throw error;
+      } else {
+        if (previewMessages().some((m) => !m.completed && !m.cancelled &&
+          m.items?.some((line) => line.id === product.id))) {
+          notify(pending);
+          return;
+        }
+        savePreview(previewProducts().filter((p) => p.id !== product.id));
+      }
+      setDraft(null);
+      setPhotos([]);
+      await load();
+      refresh();
+      notify(`${product.name} deleted.`);
+    } catch (error) {
+      notify((error as { code?: string })?.code === "P1002"
+        ? pending : "Could not delete the product. Refresh inventory and try again.");
+    } finally {
+      setDeletingProduct(false);
+      setBusy(false);
+    }
   }
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -812,9 +852,20 @@ export function Admin() {
               Published on the storefront
             </label>
             <button className="solid" disabled={busy}>
-              {busy ? "Saving…" : "Save product"}
+              {busy && !deletingProduct ? "Saving…" : "Save product"}
               <ArrowRight size={16} />
             </button>
+            {savedProduct && (
+              <button
+                type="button"
+                className="tw:flex tw:items-center tw:justify-center tw:gap-2 tw:min-h-11 tw:text-red-800 tw:hover:underline"
+                disabled={busy}
+                onClick={() => deleteProduct(savedProduct)}
+              >
+                <Trash2 size={16} />
+                {deletingProduct ? "Deleting…" : "Delete product"}
+              </button>
+            )}
           </form>
         )}
 
@@ -875,13 +926,18 @@ export function Admin() {
             {visibleMessages.length === 0 && (
               <p>No {folder.toLowerCase()} enquiries yet.</p>
             )}
-            {visibleMessages.map((m) => (
+            {visibleMessages.map((m) => {
+              const missingProduct = folder !== "Active" && m.items?.some(
+                (item) => !products.some((p) => p.id === item.id),
+              );
+              return (
               <article key={m.id} className="tw:shadow-xs">
                 <div className="enquiry-actions tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:gap-3">
                   <button
                     className="outline"
                     disabled={
                       busy ||
+                      missingProduct ||
                       Boolean(
                         m.cancelled &&
                         m.cancelled_items?.length &&
@@ -889,7 +945,7 @@ export function Admin() {
                       )
                     }
                     title={
-                      m.stock_deducted
+                      missingProduct ? "Product deleted" : m.stock_deducted
                         ? "Reopen and restore stock"
                         : folder === "Active" && m.items?.length
                           ? "Complete and deduct stock"
@@ -905,7 +961,7 @@ export function Admin() {
                     {folder !== "Active" ? (
                       <>
                         <RotateCcw size={16} />
-                        Reopen
+                        {missingProduct ? "Cannot reopen · Product deleted" : "Reopen"}
                       </>
                     ) : (
                       <>
@@ -945,7 +1001,8 @@ export function Admin() {
                 <CancelledItems items={m.cancelled_items} />
                 <References images={m.attachments} />
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

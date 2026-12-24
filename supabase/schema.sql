@@ -325,3 +325,44 @@ revoke all on function public.cancel_customer_enquiry(uuid,integer,integer) from
 grant execute on function public.cancel_customer_enquiry(uuid,integer,integer) to authenticated;
 
 commit;
+
+-- Staff-only deletes use the existing staff_catalog RLS policy.
+create or replace function public.guard_product_delete()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if exists (
+    select 1 from public.enquiries
+    where not completed and not cancelled
+      and items @> jsonb_build_array(jsonb_build_object('id', old.id))
+  ) then
+    raise exception 'Product has pending enquiries' using errcode = 'P1002';
+  end if;
+  return old;
+end $$;
+revoke all on function public.guard_product_delete() from public, anon, authenticated;
+drop trigger if exists guard_product_delete on public.products;
+create trigger guard_product_delete before delete on public.products
+for each row execute function public.guard_product_delete();
+
+-- Serialize new and reopened enquiries with deletes, including simultaneous submissions.
+create or replace function public.lock_enquiry_products()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare product_id uuid;
+begin
+  for product_id in select distinct (item->>'id')::uuid
+    from jsonb_array_elements(new.items) item order by 1
+  loop
+    perform 1 from public.products where id = product_id for key share;
+    if not found then
+      raise exception 'Product no longer available' using errcode = 'P1003';
+    end if;
+  end loop;
+  return new;
+end $$;
+revoke all on function public.lock_enquiry_products() from public, anon, authenticated;
+drop trigger if exists lock_enquiry_products on public.enquiries;
+create trigger lock_enquiry_products after insert or update of completed, cancelled on public.enquiries
+for each row when (not new.completed and not new.cancelled)
+execute function public.lock_enquiry_products();
+
+grant delete on public.products to authenticated;
